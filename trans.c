@@ -22,6 +22,33 @@ int is_transpose(int M, int N, int A[N][M], int B[M][N]);
 char transpose_submit_desc[] = "Transpose submission";
 void transpose_submit(int M, int N, int A[N][M], int B[M][N])
 {
+    int ii, jj, i, j, tmp;
+    int block = 8;
+
+    for (ii = 0; ii < N; ii += block) {
+        for (jj = 0; jj < M; jj += block) {
+            for (i = ii; i < N && i < ii + block; i++) {
+                for (j = jj; j < M && j < jj + block; j++) {
+                    if (ii != jj) {
+                        B[j][i] = A[i][j];
+                    } else {
+                        B[(j + block) % M][(i + block) % N] = A[i][j];
+                    }
+                }
+            }
+        }
+    }
+
+    for (ii = 0; ii + block < N; ii += block) {
+        for (i = ii; i < N && i < ii + block; i++) {
+            for (j = ii; j < M && j < ii + block; j++) {
+                tmp = B[(j + block) % M][(i + block) % N];
+                B[(j + block) % M][(i + block) % N] = B[j][i];
+                B[j][i] = tmp;
+            }
+        }
+    }
+    
 }
 
 /*
@@ -47,6 +74,60 @@ void trans(int M, int N, int A[N][M], int B[M][N])
 }
 
 /*
+ * blocking - A simple baseline transpose function, optimized with blocking.
+ */
+char blocking_desc[] = "Blocking 8";
+void blocking(int M, int N, int A[N][M], int B[M][N])
+{
+    int ii, jj, i, j;
+    int block = 8;
+
+    for (ii = 0; ii < N; ii += block) {
+        for (jj = 0; jj < M; jj += block) {
+            for (i = ii; i < N && i < ii + block; i++) {
+                for (j = jj; j < M && j < jj + block; j++) {
+                    B[j][i] = A[i][j];
+                }
+            }
+        }
+    }
+}
+
+/*
+ * solve1 - Good solution for subtask 1 (32*32)
+ */
+char solve1_desc[] = "Solution 1";
+void solve1(int M, int N, int A[N][M], int B[M][N])
+{
+    int ii, jj, i, j, tmp;
+    int block = 8;
+
+    for (ii = 0; ii < N; ii += block) {
+        for (jj = 0; jj < M; jj += block) {
+            for (i = ii; i < N && i < ii + block; i++) {
+                for (j = jj; j < M && j < jj + block; j++) {
+                    if (ii != jj) {
+                        B[j][i] = A[i][j];
+                    } else {
+                        B[(j + block) % M][(i + block) % N] = A[i][j];
+                    }
+                }
+            }
+        }
+    }
+
+    for (ii = 0; ii + block < N; ii += block) {
+        for (i = ii; i < N && i < ii + block; i++) {
+            for (j = ii; j < M && j < ii + block; j++) {
+                tmp = B[(j + block) % M][(i + block) % N];
+                B[(j + block) % M][(i + block) % N] = B[j][i];
+                B[j][i] = tmp;
+            }
+        }
+    }
+}
+
+/*
  * registerFunctions - This function registers your transpose
  *     functions with the driver.  At runtime, the driver will
  *     evaluate each of the registered functions and summarize their
@@ -60,6 +141,8 @@ void registerFunctions()
 
     /* Register any additional transpose functions */
     registerTransFunction(trans, trans_desc);
+    registerTransFunction(blocking, blocking_desc);
+    registerTransFunction(solve1, solve1_desc);
 
 }
 
