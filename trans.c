@@ -19,35 +19,115 @@ int is_transpose(int M, int N, int A[N][M], int B[M][N]);
  *     searches for that string to identify the transpose function to
  *     be graded.
  */
+// char transpose_submit_desc[] = "Transpose submission_";
 char transpose_submit_desc[] = "Transpose submission";
 void transpose_submit(int M, int N, int A[N][M], int B[M][N])
 {
-    int ii, jj, i, j, tmp;
+    int ii, jj, i, j;
     int block = 8;
+    int tmp[4];
 
-    for (ii = 0; ii < N; ii += block) {
-        for (jj = 0; jj < M; jj += block) {
+    if (N == 32 && M == 32) {
+        for (ii = 0; ii < N; ii += block) {
+            for (jj = 0; jj < M; jj += block) {
+                for (i = ii; i < N && i < ii + block; i++) {
+                    for (j = jj; j < M && j < jj + block; j++) {
+                        if (ii != jj) {
+                            B[j][i] = A[i][j];
+                        } else {
+                            B[(j + block) % M][(i + block) % N] = A[i][j];
+                        }
+                    }
+                }
+            }
+        }
+
+        for (ii = 0; ii + block < N; ii += block) {
             for (i = ii; i < N && i < ii + block; i++) {
-                for (j = jj; j < M && j < jj + block; j++) {
-                    if (ii != jj) {
+                for (j = ii; j < M && j < ii + block; j++) {
+                    B[(j + block) % M][(i + block) % N] ^= B[j][i] ^= B[(j + block) % M][(i + block) % N] ^= B[j][i];
+                }
+            }
+        }
+    } else if (N == 64 && M == 64) {
+        for (ii = 0; ii < N; ii += block) {
+            for (jj = 0; jj < M; jj += block) {
+                if (ii != jj) {
+                    for (i = ii; i < ii + block / 2; i++) {
+                        for (j = jj; j < jj + block / 2; j++) {
+                            B[i][j] = A[j][i];
+                            B[i][j + block / 2] = A[j][i + block / 2];
+                        }
+                    }
+                    for (i = ii; i < ii + block / 2; i++) {
+                        for (j = jj; j < jj + block / 2; j++) {
+                            tmp[j - jj] = B[i][j + block / 2];
+                            B[i][j + block / 2] = A[j + block / 2][i];
+                        }
+                        for (j = jj; j < jj + block / 2; j++) {
+                            B[i + block / 2][j] = tmp[j - jj];
+                        }
+                    }
+                    for (i = ii + block / 2; i < ii + block; i++) {
+                        for (j = jj + block / 2; j < jj + block; j++) {
+                            B[i][j] = A[j][i];
+                        }
+                    }
+                } else {
+                    for (i = ii; i < ii + block / 2; i++) {
+                        for (j = jj; j < jj + block / 2; j++) {
+                            B[(i + block) % M][(j + block) % N] = A[j][i];
+                            B[(i + block) % M][(j + block + block / 2) % N] = A[j][i + block / 2];
+                        }
+                    }
+                    for (i = ii; i < ii + block / 2; i++) {
+                        for (j = jj; j < jj + block / 2; j++) {
+                            tmp[j - jj] = B[(i + block) % M][(j + block + block / 2) % N];
+                            B[(i + block) % M][(j + block + block / 2) % N] = A[j + block / 2][i];
+                        }
+                        for (j = jj; j < jj + block / 2; j++) {
+                            B[(i + block + block / 2) % M][(j + block) % N] = tmp[j - jj];
+                        }
+                    }
+                    for (i = ii + block / 2; i < ii + block; i++) {
+                        for (j = jj + block / 2; j < jj + block; j++) {
+                            B[(i + block) % M][(j + block) % N] = A[j][i];
+                        }
+                    }
+                }
+            }
+        }
+
+        for (ii = 0; ii + block < N; ii += block) {
+            for (j = ii; j < M && j < ii + block; j++) {
+                for (i = ii; i < N && i < ii + block; i++) {
+                    B[(j + block) % M][(i + block) % N] ^= B[j][i] ^= B[(j + block) % M][(i + block) % N] ^= B[j][i];
+                }
+            }
+        }
+    } else if (N == 67 && M == 61) {
+        for (ii = 0; ii < N; ii += 14) {
+            for (jj = 0; jj < M; jj += 3) {
+                for (i = ii; i < N && i < ii + 14; i++) {
+                    for (j = jj; j < M && j < jj + 3; j++) {
                         B[j][i] = A[i][j];
-                    } else {
-                        B[(j + block) % M][(i + block) % N] = A[i][j];
+                    }
+                }
+            }
+        }
+    } else {
+        for (ii = 0; ii < N; ii += block) {
+            for (jj = 0; jj < M; jj += block) {
+                for (i = ii; i < N && i < ii + block; i++) {
+                    for (j = jj; j < M && j < jj + block; j++) {
+                        B[j][i] = A[i][j];
                     }
                 }
             }
         }
     }
 
-    for (ii = 0; ii + block < N; ii += block) {
-        for (i = ii; i < N && i < ii + block; i++) {
-            for (j = ii; j < M && j < ii + block; j++) {
-                tmp = B[(j + block) % M][(i + block) % N];
-                B[(j + block) % M][(i + block) % N] = B[j][i];
-                B[j][i] = tmp;
-            }
-        }
-    }
+    
     
 }
 
@@ -99,7 +179,7 @@ void blocking(int M, int N, int A[N][M], int B[M][N])
 char solve1_desc[] = "Solution 1";
 void solve1(int M, int N, int A[N][M], int B[M][N])
 {
-    int ii, jj, i, j, tmp;
+    int ii, jj, i, j;
     int block = 8;
 
     for (ii = 0; ii < N; ii += block) {
@@ -119,12 +199,133 @@ void solve1(int M, int N, int A[N][M], int B[M][N])
     for (ii = 0; ii + block < N; ii += block) {
         for (i = ii; i < N && i < ii + block; i++) {
             for (j = ii; j < M && j < ii + block; j++) {
-                tmp = B[(j + block) % M][(i + block) % N];
-                B[(j + block) % M][(i + block) % N] = B[j][i];
-                B[j][i] = tmp;
+                B[(j + block) % M][(i + block) % N] ^= B[j][i] ^= B[(j + block) % M][(i + block) % N] ^= B[j][i];
             }
         }
     }
+}
+
+/*
+ * solve2 - Good solution for subtask 2 (64*64)
+ */
+char solve2_desc[] = "Solution 2";
+void solve2(int M, int N, int A[N][M], int B[M][N])
+{
+    int ii, jj, i, j;
+    int block = 8;
+
+    int tmp[4];
+
+    for (ii = 0; ii < N; ii += block) {
+        for (jj = 0; jj < M; jj += block) {
+            if (ii != jj) {
+                for (i = ii; i < ii + block / 2; i++) {
+                    for (j = jj; j < jj + block / 2; j++) {
+                        B[i][j] = A[j][i];
+                        B[i][j + block / 2] = A[j][i + block / 2];
+                    }
+                }
+                for (i = ii; i < ii + block / 2; i++) {
+                    for (j = jj; j < jj + block / 2; j++) {
+                        tmp[j - jj] = B[i][j + block / 2];
+                        B[i][j + block / 2] = A[j + block / 2][i];
+                    }
+                    for (j = jj; j < jj + block / 2; j++) {
+                        B[i + block / 2][j] = tmp[j - jj];
+                    }
+                }
+                for (i = ii + block / 2; i < ii + block; i++) {
+                    for (j = jj + block / 2; j < jj + block; j++) {
+                        B[i][j] = A[j][i];
+                    }
+                }
+            } else {
+                for (i = ii; i < ii + block / 2; i++) {
+                    for (j = jj; j < jj + block / 2; j++) {
+                        B[(i + block) % M][(j + block) % N] = A[j][i];
+                        B[(i + block) % M][(j + block + block / 2) % N] = A[j][i + block / 2];
+                    }
+                }
+                for (i = ii; i < ii + block / 2; i++) {
+                    for (j = jj; j < jj + block / 2; j++) {
+                        tmp[j - jj] = B[(i + block) % M][(j + block + block / 2) % N];
+                        B[(i + block) % M][(j + block + block / 2) % N] = A[j + block / 2][i];
+                    }
+                    for (j = jj; j < jj + block / 2; j++) {
+                        B[(i + block + block / 2) % M][(j + block) % N] = tmp[j - jj];
+                    }
+                }
+                for (i = ii + block / 2; i < ii + block; i++) {
+                    for (j = jj + block / 2; j < jj + block; j++) {
+                        B[(i + block) % M][(j + block) % N] = A[j][i];
+                    }
+                }
+            }
+        }
+    }
+
+    for (ii = 0; ii + block < N; ii += block) {
+        for (j = ii; j < M && j < ii + block; j++) {
+            for (i = ii; i < N && i < ii + block; i++) {
+                B[(j + block) % M][(i + block) % N] ^= B[j][i] ^= B[(j + block) % M][(i + block) % N] ^= B[j][i];
+            }
+        }
+    }
+}
+
+/*
+ * solve3 - Good solution for subtask 3 (61*67)
+ */
+char solve3_desc[] = "Solution 3";
+void solve3(int M, int N, int A[N][M], int B[M][N])
+{
+    int ii, jj, i, j;
+    int block = 14, block2 = 3;
+
+    for (ii = 0; ii < N; ii += block) {
+        for (jj = 0; jj < M; jj += block2) {
+            for (i = ii; i < N && i < ii + block; i++) {
+                for (j = jj; j < M && j < jj + block2; j++) {
+                    B[j][i] = A[i][j];
+                }
+            }
+        }
+    }
+
+    // int tmp[4];
+
+    // for (ii = 0; ii < M; ii += block) {
+    //     for (jj = 0; jj < N; jj += block) {
+    //         if (ii + block <= M && jj + block <= N) {
+    //             for (i = ii; i < ii + block / 2; i++) {
+    //                 for (j = jj; j < jj + block / 2; j++) {
+    //                     B[i][j] = A[j][i];
+    //                     B[i][j + block / 2] = A[j][i + block / 2];
+    //                 }
+    //             }
+    //             for (i = ii; i < ii + block / 2; i++) {
+    //                 for (j = jj; j < jj + block / 2; j++) {
+    //                     tmp[j - jj] = B[i][j + block / 2];
+    //                     B[i][j + block / 2] = A[j + block / 2][i];
+    //                 }
+    //                 for (j = jj; j < jj + block / 2; j++) {
+    //                     B[i + block / 2][j] = tmp[j - jj];
+    //                 }
+    //             }
+    //             for (i = ii + block / 2; i < ii + block; i++) {
+    //                 for (j = jj + block / 2; j < jj + block; j++) {
+    //                     B[i][j] = A[j][i];
+    //                 }
+    //             }
+    //         } else {
+    //             for (i = ii; i < ii + block && i < M; i++) {
+    //                 for (j = jj; j < jj + block && j < N; j++) {
+    //                     B[i][j] = A[j][i];
+    //                 }
+    //             }
+    //         }
+    //     }
+    // }
 }
 
 /*
@@ -143,6 +344,8 @@ void registerFunctions()
     registerTransFunction(trans, trans_desc);
     registerTransFunction(blocking, blocking_desc);
     registerTransFunction(solve1, solve1_desc);
+    registerTransFunction(solve2, solve2_desc);
+    registerTransFunction(solve3, solve3_desc);
 
 }
 
