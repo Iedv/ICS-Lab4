@@ -43,6 +43,48 @@ void mul(int M, int N, int A[N][M], int B[M][N], int C[N][N])
 }
 
 /*
+ * mymul - An optimized baseline multiply function with commonly known tricks.
+ */
+char mymul_desc[] = "Multiply submission";
+// char mymul_desc[] = "My mul";
+void mymul(int M, int N, int A[N][M], int B[M][N], int C[N][N])
+{
+    int i, j, k, ii, jj, kk;
+
+    int block = 8;
+
+    (void)i;
+    (void)j;
+    (void)k;
+    (void)ii;
+    (void)jj;
+    (void)kk;
+    (void)block;
+
+    for (i = 0; i < N; i++) {
+        for (j = 0; j < N; j++) {
+            C[i][j] = 0;
+        }
+    }
+
+    for (kk = 0; kk < M; kk += block) {
+        for (ii = 0; ii < N; ii += block) {
+            for (jj = 0; jj < N; jj += block) {
+                for (k = kk; k < kk + block && k < M; k++) {
+                    for (i = ii; i < ii + block && i < N; i++) {
+                        for (j = jj; j < jj + block && j < N; j++) {
+                            C[i][j] += A[i][k] * B[k][j];
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    
+}
+
+/*
  * registerFunctions - This function registers your multiply functions
  *     with the driver. At runtime, the driver will evaluate each of the
  *     registered functions and summarize their performance. This is a
@@ -51,10 +93,11 @@ void mul(int M, int N, int A[N][M], int B[M][N], int C[N][N])
 void registerFunctions()
 {
     /* Register your solution function */
-    registerMulFunction(mul_submit, mul_submit_desc);
+    // registerMulFunction(mul_submit, mul_submit_desc);
 
     /* Register any additional multiply functions */
-    registerMulFunction(mul, mul_desc);
+    // registerMulFunction(mul, mul_desc);
+    registerMulFunction(mymul, mymul_desc);
 }
 
 /*
