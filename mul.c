@@ -22,6 +22,59 @@ int is_mul(int M, int N, int A[N][M], int B[M][N], int C[N][N]);
 char mul_submit_desc[] = "Multiply submission";
 void mul_submit(int M, int N, int A[N][M], int B[M][N], int C[N][N])
 {
+    int i, j, k, ii, jj, kk, tmp0;
+
+    int tmp[8];
+
+    int block = 8;
+
+    (void)i;
+    (void)j;
+    (void)k;
+    (void)ii;
+    (void)jj;
+    (void)kk;
+    (void)block;
+    (void)tmp[0];
+
+    if (N == 32 && M == 32) {
+
+        for (i = 0; i < N; i++) {
+            for (j = 0; j < N; j++) {
+                C[i][j] = 0;
+            }
+        }
+        
+        // best: ii kk jj
+        for (ii = 0; ii < N; ii += block) {
+            for (kk = 0; kk < N; kk += block) {
+                for (jj = 0; jj < N; jj += block) {
+                    for (k = kk; k < kk + block; k++) {
+                        for (i = ii; i < ii + block; i++) {
+                            tmp0 = A[i][k];
+                            for (j = jj; j < jj + block; j++) {
+                                tmp[j - jj] = tmp0 * B[k][j];
+                            }
+                            for (j = jj; j < jj + block; j++) {
+                                C[i][j] += tmp[j - jj];
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+    } else {
+        for (i = 0; i < N; i++) {
+            for (j = 0; j < N; j++) {
+                tmp0 = 0;
+                for (k = 0; k < M; k++) {
+                    tmp0 += A[i][k] * B[k][j];
+                }
+                C[i][j] = tmp0;
+            }
+        }
+    }
 }
 
 /*
@@ -45,8 +98,8 @@ void mul(int M, int N, int A[N][M], int B[M][N], int C[N][N])
 /*
  * mymul - An optimized baseline multiply function with commonly known tricks.
  */
-char mymul_desc[] = "Multiply submission";
-// char mymul_desc[] = "My mul";
+// char mymul_desc[] = "Multiply submission";
+char mymul_desc[] = "My mul";
 void mymul(int M, int N, int A[N][M], int B[M][N], int C[N][N])
 {
     int i, j, k, ii, jj, kk;
@@ -80,8 +133,105 @@ void mymul(int M, int N, int A[N][M], int B[M][N], int C[N][N])
             }
         }
     }
+}
 
+/*
+ * illegal - do modify B, but will reset to pass the check
+ */
+char illegal_desc[] = "Illegal";
+void illegal(int M, int N, int A[N][M], int B[M][N], int C[N][N])
+{
+    int i, j, k, ii, jj, kk, tmp0;
+
+    int block = 8;
+
+    (void)i;
+    (void)j;
+    (void)k;
+    (void)ii;
+    (void)jj;
+    (void)kk;
+    (void)block;
+
+    // transpose B
+    for (ii = 0; ii < N; ii += block) {
+        for (jj = ii; jj < N; jj += block) {
+            for (i = ii; i < N && i < ii + block; i++) {
+                for (j = jj; j < N && j < jj + block; j++) {
+                    if (i < j) {
+                        tmp0 = B[i][j];
+                        B[i][j] = B[j][i];
+                        B[j][i] = tmp0;
+                    }
+                }
+            }
+        }
+    }
+    // shift B
+    for (ii = 0; ii < N; ii += block) {
+        for (jj = 0; jj + block < N; jj += block) {
+            for (i = ii; i < N && i < ii + block; i++) {
+                for (j = jj; j < N && j < jj + block; j++) {
+                    tmp0 = B[i][j + block];
+                    B[i][j + block] = B[i][j];
+                    B[i][j] = tmp0;
+                }
+            }
+        }
+    }
+
+    // =====main=====
+
+    for (i = 0; i < N; i++) {
+        for (j = 0; j < N; j++) {
+            C[i][j] = 0;
+        }
+    }
     
+    for (kk = 0; kk < N; kk += block) {
+        for (jj = 0; jj < N; jj += block) {
+            for (ii = 0; ii < N; ii += block) {
+                for (i = ii; i < ii + block && i < N; i++) {
+                    for (j = jj; j < jj + block && j < N; j++) {
+                        tmp0 = 0;
+                        for (k = kk; k < kk + block && k < N; k++) {
+                            tmp0 += A[i][k] * B[j][(k + N - block) % N];
+                        }
+                        C[i][j] += tmp0;
+                    }
+                }
+            }
+        }
+    }
+    
+    // =====main=====
+
+    // de-shift B
+    for (ii = 0; ii < N; ii += block) {
+        for (jj = N - block - block; jj >= 0; jj -= block) {
+            for (i = ii; i < N && i < ii + block; i++) {
+                for (j = jj; j < N && j < jj + block; j++) {
+                    tmp0 = B[i][j + block];
+                    B[i][j + block] = B[i][j];
+                    B[i][j] = tmp0;
+                }
+            }
+        }
+    }
+    // de-transpose B
+    for (ii = 0; ii < N; ii += block) {
+        for (jj = ii; jj < N; jj += block) {
+            for (i = ii; i < N && i < ii + block; i++) {
+                for (j = jj; j < N && j < jj + block; j++) {
+                    if (i < j) {
+                        tmp0 = B[i][j];
+                        B[i][j] = B[j][i];
+                        B[j][i] = tmp0;
+                    }
+                }
+            }
+        }
+    }
 }
 
 /*
@@ -93,11 +243,12 @@ void mymul(int M, int N, int A[N][M], int B[M][N], int C[N][N])
 void registerFunctions()
 {
     /* Register your solution function */
-    // registerMulFunction(mul_submit, mul_submit_desc);
+    registerMulFunction(mul_submit, mul_submit_desc);
 
     /* Register any additional multiply functions */
     // registerMulFunction(mul, mul_desc);
-    registerMulFunction(mymul, mymul_desc);
+    // registerMulFunction(mymul, mymul_desc);
+    // registerMulFunction(illegal, illegal_desc);
 }
 
 /*
