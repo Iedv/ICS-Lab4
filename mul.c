@@ -22,11 +22,10 @@ int is_mul(int M, int N, int A[N][M], int B[M][N], int C[N][N]);
 char mul_submit_desc[] = "Multiply submission";
 void mul_submit(int M, int N, int A[N][M], int B[M][N], int C[N][N])
 {
-    int i, j, k, ii, jj, kk, tmp0;
+    int i, j, k, ii, jj, kk;
 
     int tmp[8];
-
-    int block = 8;
+    int tmp2[2];
 
     (void)i;
     (void)j;
@@ -34,8 +33,8 @@ void mul_submit(int M, int N, int A[N][M], int B[M][N], int C[N][N])
     (void)ii;
     (void)jj;
     (void)kk;
-    (void)block;
     (void)tmp[0];
+    (void)tmp2[0];
 
     if (N == 32 && M == 32) {
 
@@ -46,16 +45,18 @@ void mul_submit(int M, int N, int A[N][M], int B[M][N], int C[N][N])
         }
         
         // best: ii kk jj
-        for (ii = 0; ii < N; ii += block) {
-            for (kk = 0; kk < N; kk += block) {
-                for (jj = 0; jj < N; jj += block) {
-                    for (k = kk; k < kk + block; k++) {
-                        for (i = ii; i < ii + block; i++) {
-                            tmp0 = A[i][k];
-                            for (j = jj; j < jj + block; j++) {
-                                tmp[j - jj] = tmp0 * B[k][j];
+        for (ii = 0; ii < N; ii += 8) {
+            for (kk = 0; kk < N; kk += 2) {
+                for (jj = 0; jj < N; jj += 8) {
+                    for (i = ii; i < ii + 8; i++) {
+                        for (k = kk; k < kk + 2; k++) {
+                            tmp2[k - kk] = A[i][k];
+                        }
+                        for (k = kk; k < kk + 2; k++) {
+                            for (j = jj; j < jj + 8; j++) {
+                                tmp[j - jj] = tmp2[k - kk] * B[k][j];
                             }
-                            for (j = jj; j < jj + block; j++) {
+                            for (j = jj; j < jj + 8; j++) {
                                 C[i][j] += tmp[j - jj];
                             }
                         }
@@ -63,15 +64,14 @@ void mul_submit(int M, int N, int A[N][M], int B[M][N], int C[N][N])
                 }
             }
         }
-
     } else {
         for (i = 0; i < N; i++) {
             for (j = 0; j < N; j++) {
-                tmp0 = 0;
+                tmp[0] = 0;
                 for (k = 0; k < M; k++) {
-                    tmp0 += A[i][k] * B[k][j];
+                    tmp[0] += A[i][k] * B[k][j];
                 }
-                C[i][j] = tmp0;
+                C[i][j] = tmp[0];
             }
         }
     }
