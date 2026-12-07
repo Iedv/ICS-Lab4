@@ -98,7 +98,6 @@ void mul(int M, int N, int A[N][M], int B[M][N], int C[N][N])
 /*
  * mymul - An optimized baseline multiply function with commonly known tricks.
  */
-// char mymul_desc[] = "Multiply submission";
 char mymul_desc[] = "My mul";
 void mymul(int M, int N, int A[N][M], int B[M][N], int C[N][N])
 {
@@ -136,7 +135,7 @@ void mymul(int M, int N, int A[N][M], int B[M][N], int C[N][N])
 }
 
 /*
- * illegal - do modify B, but will reset to pass the check
+ * illegal - do modify B, but will reset B afterward to pass the check
  */
 char illegal_desc[] = "Illegal";
 void illegal(int M, int N, int A[N][M], int B[M][N], int C[N][N])
@@ -246,9 +245,9 @@ void registerFunctions()
     registerMulFunction(mul_submit, mul_submit_desc);
 
     /* Register any additional multiply functions */
-    // registerMulFunction(mul, mul_desc);
-    // registerMulFunction(mymul, mymul_desc);
-    // registerMulFunction(illegal, illegal_desc);
+    registerMulFunction(mul, mul_desc);
+    registerMulFunction(mymul, mymul_desc);
+    registerMulFunction(illegal, illegal_desc);
 }
 
 /*
